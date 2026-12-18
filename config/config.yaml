@@ -1,0 +1,6 @@
+environment: qa
+base_url: https://restful-booker.herokuapp.com
+timeout: 30
+headers:
+  Accept: application/json
+  Content-Type: application/json
