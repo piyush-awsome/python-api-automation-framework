@@ -1,39 +1,65 @@
+
 pipeline {
+
     agent any
 
+    options {
+        timestamps()
+        skipDefaultCheckout(true)
+    }
+
     stages {
-        stage('Checkout') {
+
+        stage('Checkout from GitHub') {
             steps {
+                echo 'Checking out API automation project'
                 checkout scm
             }
         }
 
-        stage('Set up Python') {
+        stage('Verify Python') {
             steps {
-                bat 'py -3.10 -m venv venv'
-                bat 'venv\\Scripts\\python -m pip install --upgrade pip'
-                bat 'venv\\Scripts\\python -m pip install -r requirements.txt'
+                bat 'python --version'
             }
         }
 
-        stage('Run API Tests') {
+        stage('Install Dependencies') {
             steps {
-                bat 'venv\\Scripts\\python -m pytest -v --html=reports\\api-test-report.html --self-contained-html'
+                echo 'Installing Python dependencies'
+
+                bat 'python -m pip install -r requirements.txt'
+            }
+        }
+
+        stage('Execute API Automation Tests') {
+            steps {
+                echo 'Running API automation tests'
+
+                bat 'if not exist reports mkdir reports'
+
+                bat 'python -m pytest -v --html=reports/api-test-report.html --self-contained-html --junitxml=reports/junit-results.xml'
             }
         }
     }
 
     post {
+
         always {
-            publishHTML(target: [
-                reportDir: 'reports',
-                reportFiles: 'api-test-report.html',
-                reportName: 'API Automation Test Report',
-                keepAll: true,
-                alwaysLinkToLastBuild: true,
-                allowMissing: true
-            ])
-            archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
+            echo 'Publishing test results'
+
+            junit allowEmptyResults: true,
+                  testResults: 'reports/junit-results.xml'
+
+            archiveArtifacts artifacts: 'reports/api-test-report.html',
+                             allowEmptyArchive: true
+        }
+
+        success {
+            echo 'API Automation Pipeline Completed Successfully!'
+        }
+
+        failure {
+            echo 'API Automation Pipeline Failed. Check the logs.'
         }
     }
 }
